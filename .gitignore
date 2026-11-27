@@ -1,0 +1,14 @@
+# build output (build.sh)
+/dist/
+/build/
+/mapwijzer
+*.exe
+
+# macOS
+.DS_Store
+
+# test output
+*.xlsx
+
+# local Claude Code settings
+.claude/settings.local.json

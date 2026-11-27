@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapwijzer</title>
+<link rel="icon" href="/icon.png">
+<style>
+  :root {
+    --accent: #1e6b73; --accent-dark: #154f55; --accent-soft: #e6f1f2;
+    --text: #1f2328; --muted: #5b6470; --line: #d9dee3; --bg: #f4f6f8;
+    --warn: #9a6700; --warn-soft: #fff4d6; --err: #b42318; --err-soft: #fdecea;
+    --ok: #1a7f37; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; max-width: 760px; margin: 28px auto 12px; padding: 0 20px; }
+  header img { width: 44px; height: 44px; }
+  header h1 { font-size: 22px; margin: 0; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  main { max-width: 760px; margin: 0 auto 40px; padding: 0 20px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 14px; }
+  h2 { display: flex; align-items: center; gap: 10px; font-size: 16px; margin: 0 0 6px; }
+  h2 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+          background: var(--accent); color: #fff; font-size: 14px; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; min-width: 0; }
+  input[type=text] { font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input[type=text]:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  button { font: inherit; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line);
+           background: #fff; color: var(--text); cursor: pointer; white-space: nowrap; }
+  button:hover:not(:disabled) { background: #f0f2f4; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; width: 100%; padding: 12px; }
+  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  .archives { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .archives.warn { color: var(--warn); }
+  .archives .tag { display: inline-block; background: var(--accent-soft); color: var(--accent-dark);
+                   border-radius: 6px; padding: 1px 8px; margin: 3px 4px 0 0; }
+  .layout { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 14px; }
+  .layout .label { color: var(--muted); width: 100%; }
+  .layout label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+  .layout input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+  .archives .tag.loose { background: #eef1f4; color: var(--text); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; min-height: 32px; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; background: #eef1f4; border: 1px solid var(--line);
+          border-radius: 999px; padding: 2px 4px 2px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+  .chip button { border: none; background: none; padding: 0 6px; font-size: 16px; line-height: 1; color: var(--muted); border-radius: 999px; }
+  .chip button:hover { color: var(--err); background: none; }
+  .empty { color: var(--muted); font-style: italic; font-size: 14px; }
+  .help { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+  .help code { background: #eef1f4; padding: 0 5px; border-radius: 4px; }
+  label.inline { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  label.inline input { flex: 1; }
+  .progress { height: 6px; border-radius: 3px; background: var(--accent-soft); overflow: hidden; margin: 14px 0 6px; display: none; }
+  .progress::before { content: ""; display: block; height: 100%; width: 35%; background: var(--accent); border-radius: 3px;
+                      animation: slide 1.1s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  .busy .progress { display: block; }
+  .status { margin-top: 12px; font-size: 14px; }
+  .msg { border-radius: 8px; padding: 10px 12px; margin-top: 12px; font-size: 14px; white-space: pre-wrap; }
+  .msg.ok { background: #e9f6ec; color: var(--ok); }
+  .msg.warn { background: var(--warn-soft); color: var(--warn); }
+  .msg.err { background: var(--err-soft); color: var(--err); }
+  .result-actions { display: none; gap: 8px; margin-top: 12px; }
+  .result-actions.show { display: flex; }
+  .result-actions button { flex: 1; }
+  .hidden { display: none !important; }
+  .stopped { max-width: 520px; margin: 80px auto; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <img src="/icon.png" alt="">
+  <div>
+    <h1>Mapwijzer</h1>
+    <p>Maakt een Excel-overzicht van alle bestanden in een map op je computer.</p>
+  </div>
+</header>
+
+<main id="app">
+  <section>
+    <h2><span class="n">1</span>Kies de map</h2>
+    <p class="hint">Kies de map waarvan je een overzicht wilt maken.</p>
+    <div class="row">
+      <input type="text" id="root" placeholder="Klik op 'Kies map…' of plak hier het pad van de map" spellcheck="false">
+      <button id="pick">📂 Kies map…</button>
+    </div>
+    <div class="layout">
+      <span class="label">Indeling van het Excel-bestand:</span>
+      <label><input type="radio" name="layout" value="per"> Elke submap een eigen tabblad</label>
+      <label><input type="radio" name="layout" value="single"> Alles in één tabblad</label>
+    </div>
+    <div class="archives" id="archives"></div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Wat moet worden overgeslagen?</h2>
+    <p class="hint">Bestanden en mappen waarvan de naam overeenkomt met een van deze patronen worden overgeslagen; bij een map ook alles wat erin zit.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <input type="text" id="newPattern" placeholder="Nieuw patroon, bijv. *.png" spellcheck="false">
+      <button id="add">＋ Toevoegen</button>
+      <button id="reset" title="Vervang de lijst door de standaardlijst">↺ Standaardlijst</button>
+    </div>
+    <div class="help">
+      <code>*</code> = willekeurige tekst, <code>?</code> = één teken, hoofdletters maken niet uit.
+      Voorbeelden: <code>*Foto's*</code> (alles met Foto's in de naam), <code>.*</code> (verborgen bestanden),
+      <code>*.jpg</code> (alle jpg-bestanden)
+    </div>
+    <div class="msg err hidden" id="patternErr"></div>
+  </section>
+
+  <section id="runSection">
+    <h2><span class="n">3</span>Maak het overzicht</h2>
+    <label class="inline">Bestandsnaam: <input type="text" id="outName" spellcheck="false"></label>
+    <button class="primary" id="start">Maak Excel-overzicht</button>
+    <div class="progress"></div>
+    <div class="status" id="status"></div>
+    <div class="msg ok hidden" id="summary"></div>
+    <div class="msg warn hidden" id="warnings"></div>
+    <div class="msg err hidden" id="error"></div>
+    <div class="result-actions" id="actions">
+      <button id="open">📄 Open Excel-bestand</button>
+      <button id="reveal">📁 Toon in map</button>
+    </div>
+  </section>
+</main>
+
+<div class="stopped hidden" id="stopped">
+  <h2 style="justify-content:center">Mapwijzer is gestopt</h2>
+  <p>Je kunt dit tabblad sluiten. Start Mapwijzer opnieuw om nog een overzicht te maken.</p>
+</div>
+
+<script>
+"use strict";
+const T = new URLSearchParams(location.search).get("t");
+const $ = (id) => document.getElementById(id);
+let state = { root: "", patterns: [], outName: "" };
+let defaults = [];
+let stopped = false;
+
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch(path, { method: "POST", headers: { "X-Token": T, "Content-Type": "application/json" },
+                            body: JSON.stringify(body || {}) });
+  } catch (e) {
+    showStopped();
+    throw new Error("Mapwijzer reageert niet meer.");
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function showStopped() {
+  if (stopped) return;
+  stopped = true;
+  $("app").classList.add("hidden");
+  $("stopped").classList.remove("hidden");
+}
+
+function show(el, text) { el.textContent = text; el.classList.toggle("hidden", !text); }
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+const saveSettings = debounce(() => api("/api/settings", state).catch(() => {}), 400);
+
+// ---------------------------------------------------------------- step 1
+async function refreshArchives() {
+  const box = $("archives");
+  try {
+    const r = await api("/api/archives", state);
+    box.textContent = "";
+    box.classList.toggle("warn", !!r.warn);
+    if (r.message) { box.textContent = (r.warn ? "⚠ " : "") + r.message; return; }
+    const n = r.archives.length, loose = r.looseFiles;
+    const plural = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+    if (state.singleSheet) {
+      const parts = [];
+      if (n) parts.push(plural(n, "submap", "submappen"));
+      if (loose) parts.push(plural(loose, "los bestand", "losse bestanden"));
+      box.append(`Alles komt in één tabblad "${r.rootName}". ` +
+                 "De submap naam is één van de kolommen.");
+      return;
+    }
+    const tabs = n + (loose ? 1 : 0);
+    box.append(`Gevonden: ${plural(tabs, "tabblad", "tabbladen")}: `);
+    const tag = (text, cls) => {
+      const s = document.createElement("span");
+      s.className = "tag" + (cls ? " " + cls : ""); s.textContent = text; box.append(s);
+    };
+    if (loose) tag(`${r.looseSheet} (${loose})`, "loose");
+    const max = 5;
+    for (const name of r.archives.slice(0, max)) tag(name);
+    if (n > max) box.append(` … en nog ${n - max}`);
+  } catch (e) {
+    box.classList.add("warn"); box.textContent = "⚠ " + e.message;
+  }
+}
+const refreshArchivesSoon = debounce(refreshArchives, 300);
+
+$("root").addEventListener("input", () => {
+  state.root = $("root").value.trim().replace(/^["']|["']$/g, "");
+  refreshArchivesSoon(); saveSettings();
+});
+
+$("pick").addEventListener("click", async () => {
+  const btn = $("pick");
+  btn.disabled = true; btn.textContent = "Venster is open…";
+  try {
+    const r = await api("/api/pick");
+    if (r.root) {
+      state.root = r.root; $("root").value = r.root;
+      refreshArchives(); saveSettings();
+    } else if (r.unavailable) {
+      alert("Het mapvenster kon niet worden geopend. Plak het pad van de map in het tekstveld.");
+      $("root").focus();
+    }
+  } catch (e) { alert(e.message); }
+  finally { btn.disabled = false; btn.textContent = "📂 Kies map…"; }
+});
+
+function renderLayout() {
+  for (const r of document.querySelectorAll('input[name="layout"]'))
+    r.checked = (r.value === "single") === !!state.singleSheet;
+}
+for (const r of document.querySelectorAll('input[name="layout"]')) {
+  r.addEventListener("change", () => {
+    state.singleSheet = r.value === "single";
+    refreshArchives(); saveSettings();
+  });
+}
+
+// ---------------------------------------------------------------- step 2
+function renderPatterns() {
+  const box = $("chips");
+  box.textContent = "";
+  if (!state.patterns.length) {
+    const e = document.createElement("span");
+    e.className = "empty"; e.textContent = "Niets: alle bestanden en mappen worden meegenomen.";
+    box.append(e);
+  }
+  state.patterns.forEach((p, i) => {
+    const chip = document.createElement("span");
+    chip.className = "chip";
+    chip.append(p);
+    const del = document.createElement("button");
+    del.textContent = "×"; del.title = "Verwijder " + p;
+    del.addEventListener("click", () => setPatterns(state.patterns.filter((_, j) => j !== i)));
+    chip.append(del);
+    box.append(chip);
+  });
+}
+
+async function setPatterns(list) {
+  // Validate on the server before accepting the change.
+  try {
+    await api("/api/archives", { ...state, patterns: list });
+  } catch (e) {
+    show($("patternErr"), e.message);
+    return false;
+  }
+  show($("patternErr"), "");
+  state.patterns = list;
+  renderPatterns(); refreshArchives(); saveSettings();
+  return true;
+}
+
+async function addPatterns() {
+  const parts = $("newPattern").value.split(",").map((s) => s.trim()).filter(Boolean);
+  if (!parts.length) return;
+  const lower = state.patterns.map((p) => p.toLowerCase());
+  const list = state.patterns.concat(parts.filter((p) => !lower.includes(p.toLowerCase())));
+  if (await setPatterns(list)) $("newPattern").value = "";
+}
+$("add").addEventListener("click", addPatterns);
+$("newPattern").addEventListener("keydown", (e) => { if (e.key === "Enter") addPatterns(); });
+$("reset").addEventListener("click", () => {
+  if (confirm("De lijst wordt vervangen door:\n" + defaults.join(", "))) setPatterns(defaults.slice());
+});
+
+// ---------------------------------------------------------------- step 3
+$("outName").addEventListener("input", () => { state.outName = $("outName").value; saveSettings(); refreshArchivesSoon(); });
+
+function setBusy(busy) {
+  $("runSection").classList.toggle("busy", busy);
+  for (const id of ["start", "pick", "root", "add", "reset", "newPattern", "outName"]) $(id).disabled = busy;
+  for (const r of document.querySelectorAll('input[name="layout"]')) r.disabled = busy;
+}
+
+async function start(overwrite) {
+  for (const id of ["summary", "warnings", "error"]) show($(id), "");
+  $("actions").classList.remove("show");
+  try {
+    const r = await api("/api/run", { ...state, overwrite: !!overwrite });
+    if (r.exists) {
+      if (confirm(`${r.outName} bestaat al in deze map. Overschrijven?`)) start(true);
+      return;
+    }
+    setBusy(true);
+    poll();
+  } catch (e) { show($("error"), e.message); }
+}
+$("start").addEventListener("click", () => start(false));
+
+async function poll() {
+  let j;
+  try { j = await api("/api/status"); } catch (e) { return; }
+  $("status").textContent = j.running ? j.message : "";
+  if (j.running) { setTimeout(poll, 400); return; }
+  setBusy(false);
+  if (!j.done) return;
+  if (j.error) { show($("error"), j.error); return; }
+  show($("summary"), "✔ " + j.summary);
+  show($("warnings"), j.warnings ? `⚠ ${j.warnings} waarschuwingen: zie het tabblad "Waarschuwingen" in het Excel-bestand.` : "");
+  if (j.outName) { state.outName = j.outName; $("outName").value = j.outName; }
+  $("actions").classList.add("show");
+}
+
+$("open").addEventListener("click", () => api("/api/open").catch((e) => alert(e.message)));
+$("reveal").addEventListener("click", () => api("/api/reveal").catch((e) => alert(e.message)));
+$("reveal").textContent = /Windows/.test(navigator.userAgent) ? "📁 Toon in Verkenner"
+                        : /Mac/.test(navigator.userAgent) ? "📁 Toon in Finder" : "📁 Toon in map";
+
+// ---------------------------------------------------------------- lifecycle
+setInterval(() => { if (!stopped) api("/api/ping").catch(() => {}); }, 5000);
+addEventListener("pagehide", () => navigator.sendBeacon("/api/bye?t=" + encodeURIComponent(T)));
+
+(async function init() {
+  const s = await api("/api/state");
+  state = s.settings; defaults = s.defaults;
+  $("root").value = state.root; $("outName").value = state.outName;
+  renderLayout(); renderPatterns(); refreshArchives();
+  api("/api/ping").catch(() => {});
+  if (s.job.running) { setBusy(true); poll(); }
+})();
+</script>
+</body>
+</html>
