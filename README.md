@@ -13,7 +13,7 @@ Maakt een Excel-overzicht van alle bestanden in een verzameling archiefmappen.
 
 ## Installeren en starten
 
-Download de nieuwste versie van de **Releases**-pagina van deze repository.
+Download de nieuwste versie van de [**Releases**-pagina](https://github.com/GliderGeek/mapwijzer/releases) van deze repository.
 
 | | |
 |---|---|
